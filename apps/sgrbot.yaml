@@ -1,0 +1,62 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: sgrbot
+  namespace: argo-cd
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io/foreground
+spec:
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: sgrbot
+  project: default
+  sources:
+    - path: manifests/base
+      repoURL: https://github.com/sglre6355/sgrbot-manifests.git
+      targetRevision: HEAD
+    - path: applications/sgrbot
+      repoURL: https://github.com/sglre6355/external-secrets-manifests.git
+      targetRevision: HEAD
+    - path: applications/lavalink
+      repoURL: https://github.com/sglre6355/external-secrets-manifests.git
+      targetRevision: HEAD
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+      - SkipDryRunOnMissingResource=true
+---
+apiVersion: argocd-image-updater.argoproj.io/v1alpha1
+kind: ImageUpdater
+metadata:
+  name: sgrbot
+  namespace: argo-cd
+spec:
+  writeBackConfig:
+    method: argocd
+  applicationRefs:
+    - namePattern: sgrbot
+      images:
+        - alias: sgrbot
+          imageName: ghcr.io/sglre6355/sgrbot:latest
+          commonUpdateSettings:
+            updateStrategy: digest
+          manifestTargets:
+            kustomize:
+              name: ghcr.io/sglre6355/sgrbot
+        - alias: yt-cipher
+          imageName: ghcr.io/kikkia/yt-cipher:master
+          commonUpdateSettings:
+            updateStrategy: digest
+          manifestTargets:
+            kustomize:
+              name: ghcr.io/kikkia/yt-cipher
+        - alias: webpo-generator
+          imageName: ghcr.io/ashton045/webpo-generator:latest
+          commonUpdateSettings:
+            updateStrategy: digest
+          manifestTargets:
+            kustomize:
+              name: ghcr.io/ashton045/webpo-generator

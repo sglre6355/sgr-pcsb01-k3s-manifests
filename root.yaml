@@ -1,0 +1,30 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: root
+  namespace: argo-cd
+spec:
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: argo-cd
+  project: default
+  source:
+    path: .
+    repoURL: https://github.com/sglre6355/sgr-pcsb01-k3s-manifests.git
+    targetRevision: HEAD
+    directory:
+      recurse: true
+  # Argo CD Image Updater writes image overrides into these fields.
+  ignoreDifferences:
+    - group: argoproj.io
+      kind: Application
+      jqPathExpressions:
+        - .spec.sources[]?.helm.parameters
+        - .spec.sources[]?.kustomize.images
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - SkipDryRunOnMissingResource=true
+      - RespectIgnoreDifferences=true
