@@ -1,0 +1,49 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: shinodaichi
+  namespace: argo-cd
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io/foreground
+spec:
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: shinodaichi
+  project: default
+  source:
+    path: .
+    repoURL: https://github.com/sglre6355/openclaw-template.git
+    targetRevision: HEAD
+    helm:
+      valuesObject:
+        externalSecret:
+          storeName: google-cloud-secret-store
+          key: shinodaichi
+        workspace:
+          repository: git@github.com:sglre6355/shinodaichi-soul.git
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+      - SkipDryRunOnMissingResource=true
+---
+apiVersion: argocd-image-updater.argoproj.io/v1alpha1
+kind: ImageUpdater
+metadata:
+  name: shinodaichi
+  namespace: argo-cd
+spec:
+  writeBackConfig:
+    method: argocd
+  applicationRefs:
+    - namePattern: shinodaichi
+      images:
+        - alias: openclaw
+          imageName: ghcr.io/openclaw/openclaw:slim
+          commonUpdateSettings:
+            updateStrategy: digest
+          manifestTargets:
+            helm:
+              tag: image.tag
